@@ -1,6 +1,10 @@
 const TEAM_KEY = 'stash-planner.team';
 
-const state = { pos: 'DST', scope: 'fa', team: readSavedTeam(), sort: null, dir: -1, query: '', data: null };
+const state = { pos: 'DST', scope: 'all', team: readSavedTeam(), sort: null, dir: -1, query: '', data: null };
+
+// Views that mix positions show each player's position next to their name.
+const MIXED_POSITIONS = new Set(['ALL', 'FLEX']);
+const NOUNS = { ALL: 'players', FLEX: 'flex players', DST: 'defenses' };
 let requestId = 0;
 
 const $ = (sel) => document.querySelector(sel);
@@ -201,8 +205,12 @@ function sortButton(key, label, ariaLabel = label) {
   );
 }
 
-function nameCell(p) {
-  const meta = [el('span', {}, p.team), el('span', {}, `${p.percOwned}% owned`)];
+function nameCell(p, showPosition) {
+  const meta = [
+    showPosition && p.pos ? el('span', { class: 'pos' }, p.pos) : null,
+    el('span', {}, p.team),
+    el('span', {}, `${p.percOwned}% owned`),
+  ];
   if (p.injury) meta.push(el('span', { class: 'tag warn', title: p.injury }, INJURY_LABELS[p.injury] ?? p.injury));
   if (p.status === 'WAIVERS') meta.push(el('span', { class: 'tag' }, 'Waivers'));
   if (p.rosteredBy) meta.push(el('span', { class: 'tag rostered' }, `On ${p.rosteredBy}`));
@@ -361,7 +369,7 @@ function render() {
     el(
       'tr',
       { class: p.rosteredBy && !isMine(p) ? 'is-rostered' : '' },
-      nameCell(p),
+      nameCell(p, MIXED_POSITIONS.has(data.position)),
       avgCell(p),
       columns.map((c) => {
         if (c.total) {
@@ -376,7 +384,7 @@ function render() {
 
   grid.replaceChildren(el('thead', {}, groupRow, weekRow), el('tbody', {}, body));
 
-  const noun = data.position === 'DST' ? 'defenses' : `${data.position}s`;
+  const noun = NOUNS[data.position] ?? `${data.position}s`;
   const which = data.freeAgentsOnly ? `free-agent ${noun}` : noun;
   const filtered = state.query ? ` matching "${state.query}"` : '';
   const mine = data.freeAgentsOnly && selectedTeam ? players.filter(isMine).length : 0;
