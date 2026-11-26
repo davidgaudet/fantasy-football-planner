@@ -100,8 +100,14 @@ function render() {
     setStatus(`Week ${data.currentWeek} is past the championship weeks, so there's nothing left to plan for.`);
     return;
   }
+  // Rebuilding the table (on every sort or search) briefly leaves it at its natural width, and the
+  // browser pulls the scroll position back to fit. Put the view back where it was afterwards: on the
+  // current week if it was there, otherwise at the same spot.
+  const scrolledTo = tableWrap.scrollLeft;
+  const wasAtCurrentWeek = Math.abs(scrolledTo - currentWeekLeft()) < 8;
   const { rows, status } = app.view.render(data, grid);
   fitTable();
+  tableWrap.scrollLeft = wasAtCurrentWeek ? currentWeekLeft() : scrolledTo;
   renderLegend(rows);
   updatePastToggle();
   const time = new Date(data.fetchedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
