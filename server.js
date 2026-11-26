@@ -1,5 +1,5 @@
-// Local development server: serves public/ and /api/projections on http://localhost:3000.
-// On Vercel, public/ is served as static files and api/projections.js handles the API instead.
+// Local development server: serves public/ and the /api routes on http://localhost:3000.
+// On Vercel, public/ is served as static files and the files in api/ handle the API instead.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -15,7 +15,8 @@ try {
 }
 
 // Imported after .env is loaded, because the module reads its settings when it loads.
-const { handleProjections, setupSummary } = await import('./lib/projections.js');
+const { handlePlayers, handleTeams, setupSummary } = await import('./lib/espn.js');
+const API_ROUTES = { '/api/players': handlePlayers, '/api/teams': handleTeams };
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -42,8 +43,9 @@ async function serveStatic(pathname, res) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/api/projections') {
-    const { status, body } = await handleProjections(url.searchParams);
+  const handler = API_ROUTES[url.pathname];
+  if (handler) {
+    const { status, body } = await handler(url.searchParams);
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(body));
     return;

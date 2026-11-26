@@ -13,26 +13,23 @@
         <h1>Stash Planner</h1>
         <p class="sub" id="league-line">Loading…</p>
       </div>
-      <button id="refresh" class="btn" type="button">Refresh from ESPN</button>
+      <div class="top-actions">
+        <details class="picker" id="league-picker">
+          <summary class="btn">League: <strong id="league-name">…</strong></summary>
+          <div class="panel" id="league-panel"></div>
+        </details>
+        <button id="refresh" class="btn" type="button">Refresh from ESPN</button>
+      </div>
     </header>
 
+    <nav class="tabs" aria-label="Pages">
+      <a href="#players" data-view="players">Players</a>
+      <a href="#teams" data-view="teams">Teams</a>
+    </nav>
+
     <div class="controls">
-      <div class="segmented" id="positions" role="group" aria-label="Position">
-        <button type="button" data-pos="ALL" aria-pressed="false">ALL</button>
-        <button type="button" data-pos="QB" aria-pressed="false">QB</button>
-        <button type="button" data-pos="RB" aria-pressed="false">RB</button>
-        <button type="button" data-pos="WR" aria-pressed="false">WR</button>
-        <button type="button" data-pos="TE" aria-pressed="false">TE</button>
-        <button type="button" data-pos="FLEX" aria-pressed="false" title="RB, WR and TE">FLEX</button>
-        <button type="button" data-pos="DST" aria-pressed="true">D/ST</button>
-        <button type="button" data-pos="K" aria-pressed="false">K</button>
-      </div>
-      <div class="segmented" id="scope" role="group" aria-label="Which players">
-        <button type="button" data-scope="fa" aria-pressed="false">Free agents</button>
-        <button type="button" data-scope="all" aria-pressed="true">All players</button>
-      </div>
+      <div id="view-controls" class="view-controls"></div>
       <select id="team" aria-label="Highlight a fantasy team" hidden></select>
-      <input type="search" id="search" placeholder="Filter by name or team" aria-label="Filter by name or team">
     </div>
 
     <div class="statusbar">
@@ -43,12 +40,7 @@
       <table id="grid"></table>
     </div>
 
-    <p class="note">
-      Projections are ESPN's and get revised every week as injuries and matchups change, so read weeks
-      14–17 as a guide, not a promise. Avg is points per game played this season. Once a game is over,
-      its final score replaces the projection, including in the totals; a bye counts as 0.
-      <span class="tag">Waivers</span> means the player must clear waivers before you can add them.
-    </p>
+    <p class="note" id="note"></p>
 
     <footer class="credit">
       <span>David J. Gaudet</span>
@@ -62,6 +54,6 @@
       </a>
     </footer>
   </main>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

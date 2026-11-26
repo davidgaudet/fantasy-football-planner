@@ -3,10 +3,18 @@
 ESPN's app only shows future-week projections for rostered players. This shows them for everyone, so
 you can scout free agents (D/ST, K, QB, RB, WR, TE) for your fantasy playoff weeks ahead of time.
 
-- Weekly projections from the current week through the championship, with playoff-round totals
-- Season average points per game
-- This week's final and live scores in place of projections once games start
-- Highlight any team in your league to compare its players against the free agents
+Two pages share the same table: weeks from now through the championship, playoff-round totals, sorting
+on every column, and a highlight for any team in the league.
+
+- **Players**: weekly projections and season averages by position (ALL, QB, RB, WR, TE, FLEX, D/ST, K),
+  for free agents or all players. This week's final and live scores replace projections once games start.
+- **Teams**: each fantasy team's projected points per week. Future weeks use the team's best possible
+  lineup from its current roster under the league's lineup slots; this week uses ESPN's own matchup
+  projection and live score.
+
+The **League** menu switches between the default league (set by the site owner), any public ESPN league
+by ID, or no league (players only, ESPN's default half-PPR scoring). Each visitor's choice is saved in
+their browser.
 
 ## Run it locally
 
@@ -19,17 +27,14 @@ npm start
 
 Open http://localhost:3000.
 
-## Connecting your league
+## Setting the default league
 
-Without a league ID the table lists every player, scored with ESPN's default half-PPR rules. Set
-`ESPN_LEAGUE_ID` to:
+`ESPN_LEAGUE_ID` sets the league the site opens with. A league gives you its free agents, its exact
+scoring (which matters most for D/ST and kickers), and the Teams page. The league ID is the number after
+`leagueId=` in your ESPN league URL. Without one, the site opens with no league.
 
-- list only free agents and players on waivers in your league (toggle to "All players" to see who has the rest)
-- use your league's exact scoring, which matters most for D/ST and kickers
-
-The league ID is the number after `leagueId=` in your ESPN league URL.
-
-**Private leagues** also need two login cookies. On espn.com, signed in, open DevTools, go to
+**A private default league** also needs two login cookies. The cookies are only ever sent for the default
+league, never for a league a visitor enters in the League menu, so visitors can only open public leagues. On espn.com, signed in, open DevTools, go to
 Application > Cookies > `https://www.espn.com`, and copy `espn_s2` and `SWID`. Keep the curly braces in
 `SWID`. These cookies act like your ESPN password: `.env` is git-ignored, so don't commit or share it.
 
@@ -37,8 +42,8 @@ Restart the local server after editing `.env`.
 
 ## Deploy to Vercel
 
-`public/` is served as static files and `api/projections.js` runs as a Vercel Function, so there's no
-build step.
+`public/` is served as static files and the files in `api/` run as Vercel Functions (`/api/players`,
+`/api/teams`), both built on `lib/espn.js`. There's no build step.
 
 1. Import the GitHub repo at https://vercel.com/new. Leave the framework preset as **Other** and the
    build settings empty.
@@ -48,8 +53,8 @@ build step.
 
 When the ESPN cookies expire, update them under **Project Settings > Environment Variables** and redeploy.
 
-The deployed site has no login: anyone with the URL can see your league's rosters and free agents
-through it. The cookies themselves stay on the server and are never sent to the browser.
+The deployed site has no login: anyone with the URL can see the default league's teams, rosters and free
+agents through it. The cookies themselves stay on the server and are never sent to the browser.
 
 ## Notes
 
