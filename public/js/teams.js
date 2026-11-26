@@ -17,14 +17,15 @@ export function createTeamsView(app) {
       "Future weeks show each team's best possible lineup from its current roster, using ESPN projections and " +
       "the league's lineup slots. This week shows ESPN's own matchup projection, then points scored so far " +
       'once games start. Opponents appear once ESPN schedules each matchup, so playoff weeks fill in after the ' +
-      'bracket is set. Avg is points per game this season.',
+      'bracket is set. Past weeks show each final score with its result. Avg is points per game this season.',
 
     render(data, grid) {
       if (!data.league.connected) {
         grid.replaceChildren();
         return { rows: [], status: 'The Teams page needs a league. Choose one from the League menu.' };
       }
-      ensureSort(state.sort, data);
+      // Default: by playoff seed, which isn't a column, so no header shows as sorted.
+      ensureSort(state.sort, data, { key: 'seed', dir: 1 });
       const rows = sortRows(data.rows, data, state.sort, (t) => t.avg ?? 0);
       renderTable(grid, {
         data,
@@ -45,7 +46,7 @@ export function createTeamsView(app) {
         isHighlighted: app.isMine,
         isDimmed: () => false,
       });
-      return { rows, status: `${rows.length} teams` };
+      return { rows, status: `${rows.length} teams${state.sort.key === 'seed' ? ' by seed' : ''}` };
     },
   };
 }

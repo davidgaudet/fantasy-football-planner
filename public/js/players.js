@@ -60,7 +60,7 @@ function nameCell(p, showPosition) {
 }
 
 export function createPlayersView(app) {
-  const state = { pos: 'DST', scope: 'all', query: '', sort: { key: null, dir: -1 } };
+  const state = { pos: 'FLEX', scope: 'all', query: '', sort: { key: null, dir: -1 } };
   let scopeGroup = null;
 
   return {
@@ -103,8 +103,9 @@ export function createPlayersView(app) {
 
     note: () => [
       "Projections are ESPN's and get revised every week as injuries and matchups change, so read the playoff " +
-        'weeks as a guide, not a promise. Avg is points per game played this season. Once a game is over, its ' +
-        'final score replaces the projection, including in the totals; a bye counts as 0. ',
+        'weeks as a guide, not a promise. Avg is points per game played this season. Past weeks show actual ' +
+        "points (– means the player didn't play). Once a game is over, its final score replaces the projection, " +
+        'including in the totals; a bye counts as 0. ',
       el('span', { class: 'tag' }, 'Waivers'),
       ' means the player must clear waivers before you can add them.',
     ],
@@ -119,7 +120,8 @@ export function createPlayersView(app) {
         b.setAttribute('aria-pressed', String(b.dataset.value === (connected ? state.scope : 'all')));
       });
 
-      ensureSort(state.sort, data);
+      // Default: this week's points, highest first.
+      ensureSort(state.sort, data, { key: `week:${data.currentWeek}`, dir: -1 });
       const q = state.query.trim().toLowerCase();
       const matches = q
         ? data.rows.filter((p) => p.name.toLowerCase().includes(q) || p.team.toLowerCase().includes(q))

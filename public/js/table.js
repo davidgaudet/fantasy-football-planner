@@ -2,11 +2,12 @@
 // round totals, per-column shading, and sorting on every column.
 import { el, fmt } from './dom.js';
 
-// Week columns grouped into regular season / playoff rounds, limited to weeks still to come.
+// Week columns in groups: past weeks, then regular season and playoff rounds for weeks still to come.
 function groups(data) {
   const shown = new Set(data.weeks);
   const roundWeeks = new Set(data.rounds.flatMap((r) => r.weeks));
   const result = [];
+  if (data.pastWeeks?.length) result.push({ label: 'Past weeks', weeks: data.pastWeeks, total: null, past: true });
   const regular = data.weeks.filter((w) => !roundWeeks.has(w));
   if (regular.length) result.push({ label: 'Regular season', weeks: regular, total: null });
   for (const round of data.rounds) {
@@ -25,12 +26,11 @@ function sortKeys(data) {
   return keys;
 }
 
-// Keeps a view's sort if its column still exists; otherwise sorts by the first round total.
-export function ensureSort(sort, data) {
-  if (sortKeys(data).has(sort.key)) return;
-  const gs = groups(data);
-  sort.key = gs.find((g) => g.total)?.total ?? (data.weeks.length ? `week:${data.weeks[0]}` : 'name');
-  sort.dir = -1;
+// Keeps a view's sort if it still applies; otherwise falls back to the view's default
+// ({ key, dir }), which may be a row field with no column, like a team's seed.
+export function ensureSort(sort, data, fallback) {
+  if (sort.key === fallback.key || sortKeys(data).has(sort.key)) return;
+  Object.assign(sort, fallback);
 }
 
 // What a week cell shows: the real score once the game has started, otherwise the projection.
@@ -53,9 +53,11 @@ function sortValue(row, key, data) {
   if (key === 'name') return row.name;
   if (key === 'avg') return row.avg;
   if (key.startsWith('week:')) return shownPoints(row.weeks[key.slice(5)]);
-  const label = key.slice(6);
-  const round = groups(data).find((g) => g.label === label);
-  return round ? groupTotal(row, round.weeks) : 0;
+  if (key.startsWith('total:')) {
+    const round = groups(data).find((g) => g.label === key.slice(6));
+    return round ? groupTotal(row, round.weeks) : 0;
+  }
+  return row[key] ?? null;
 }
 
 // sort.dir: 1 = ascending, -1 = descending. Ties go to the higher tiebreak value.
@@ -130,10 +132,13 @@ function avgCell(row) {
   );
 }
 
+// A week cell's number: actual points for past weeks, otherwise the projection.
+const cellValue = (cell) => cell.actual ?? cell.proj ?? null;
+
 function weekCell(cell, heat, roundStart) {
   const cls = ['wk', roundStart ? 'round-start' : ''];
   if (!cell || cell.bye) return el('td', { class: [...cls, 'bye'].join(' ') }, el('span', { class: 'pts' }, 'BYE'));
-  const matchup = cell.opp ? `${cell.home ? 'vs' : '@'} ${cell.opp}` : '';
+  const matchup = [cell.result, cell.opp && `${cell.home ? 'vs' : '@'} ${cell.opp}`].filter(Boolean).join(' ');
   if (cell.status) {
     const live = cell.status === 'live';
     const title = [live ? 'In progress' : 'Final', matchup].filter(Boolean).join(' ');
@@ -148,10 +153,11 @@ function weekCell(cell, heat, roundStart) {
       ),
     );
   }
+  const value = cellValue(cell);
   return el(
     'td',
-    { class: cls.join(' '), style: heatStyle(heat) },
-    el('span', { class: 'pts' }, fmt(cell.proj)),
+    { class: cls.join(' '), style: heatStyle(heat), title: value == null && 'actual' in cell ? "Didn't play" : null },
+    el('span', { class: 'pts' }, fmt(value)),
     el('span', { class: 'opp' }, matchup || ' '),
   );
 }
@@ -159,76 +165,87 @@ function weekCell(cell, heat, roundStart) {
 // Renders rows (already sorted) into the table.
 //   nameLabel: header for the first column; nameCell(row): contents of a row's first cell
 //   isHighlighted(row): the highlighted team's rows; isDimmed(row): rows to fade
+// Column order: name, past weeks, Avg, then this week onward. The page scrolls the table so Avg sits
+// next to the frozen name column, leaving past weeks off to the left.
 export function renderTable(grid, { data, rows, sort, onSort, nameLabel, nameCell, isHighlighted, isDimmed }) {
   const gs = groups(data);
-  const columns = []; // { key, week?, weeks?, total?, roundStart, group }
-  for (const g of gs) {
-    g.weeks.forEach((w, i) => columns.push({ key: `week:${w}`, week: w, roundStart: g.round && i === 0, group: g }));
-    if (g.total) columns.push({ key: g.total, weeks: g.weeks, total: true, group: g });
-  }
+  const toColumns = (list) =>
+    list.flatMap((g) => [
+      ...g.weeks.map((w, i) => ({ key: `week:${w}`, week: w, roundStart: g.round && i === 0, group: g })),
+      ...(g.total ? [{ key: g.total, weeks: g.weeks, total: true, group: g }] : []),
+    ]);
+  const pastGroups = gs.filter((g) => g.past);
+  const comingGroups = gs.filter((g) => !g.past);
+  const pastColumns = toColumns(pastGroups);
+  const comingColumns = toColumns(comingGroups);
 
-  // Week shading compares projections only; finished and live games get their own colors.
+  // Shading compares actual points in past weeks and projections after; this week's finished and live
+  // games get their own colors instead.
   const scales = new Map(
-    columns.map((c) => {
+    [...pastColumns, ...comingColumns].map((c) => {
       const values = rows.map((r) => {
         if (c.total) return groupTotal(r, c.weeks);
         const cell = r.weeks[c.week];
-        return cell && !cell.bye && !cell.status ? cell.proj : NaN;
+        return cell && !cell.bye && !cell.status ? cellValue(cell) ?? NaN : NaN;
       });
       return [c.key, heatScale(values)];
     }),
   );
 
+  const groupHeader = (g) =>
+    el(
+      'th',
+      {
+        colspan: g.weeks.length + (g.total ? 1 : 0),
+        scope: 'colgroup',
+        class: [g.round ? 'round round-start' : '', g.past ? 'past' : ''].join(' '),
+      },
+      g.round ? `${g.label} · Wk ${g.weeks.join('–')}` : g.label,
+    );
+  const weekHeader = (c) =>
+    el(
+      'th',
+      {
+        scope: 'col',
+        class: [c.total ? 'total' : 'wk', c.group.round ? 'round' : '', c.group.past ? 'past' : '', c.roundStart ? 'round-start' : ''].join(' '),
+        'aria-sort': ariaSort(sort, c.key),
+      },
+      c.total
+        ? sortButton(sort, onSort, c.key, 'Total', `${c.group.label} total`)
+        : sortButton(sort, onSort, c.key, `Wk ${c.week}`, `week ${c.week}`),
+    );
+  const bodyCell = (row) => (c) => {
+    if (c.total) {
+      const total = groupTotal(row, c.weeks);
+      return el('td', { class: 'total', style: heatStyle(scales.get(c.key)(total)) }, el('span', { class: 'pts' }, fmt(total)));
+    }
+    const cell = row.weeks[c.week];
+    return weekCell(cell, cell && !cell.bye ? scales.get(c.key)(cellValue(cell)) : 0, c.roundStart);
+  };
+
   const groupRow = el(
     'tr',
     { class: 'groups' },
     el('th', { rowspan: 2, class: 'name corner', scope: 'col', 'aria-sort': ariaSort(sort, 'name') }, sortButton(sort, onSort, 'name', nameLabel)),
+    pastGroups.map(groupHeader),
     el(
       'th',
       { rowspan: 2, class: 'avg', scope: 'col', 'aria-sort': ariaSort(sort, 'avg'), title: 'Season average points per game' },
       sortButton(sort, onSort, 'avg', 'Avg', 'season average'),
     ),
-    gs.map((g) =>
-      el(
-        'th',
-        { colspan: g.weeks.length + (g.total ? 1 : 0), scope: 'colgroup', class: g.round ? 'round round-start' : '' },
-        g.round ? `${g.label} · Wk ${g.weeks.join('–')}` : g.label,
-      ),
-    ),
+    comingGroups.map(groupHeader),
   );
-
-  const weekRow = el(
-    'tr',
-    { class: 'weeks' },
-    columns.map((c) =>
-      el(
-        'th',
-        {
-          scope: 'col',
-          class: [c.total ? 'total' : 'wk', c.group.round ? 'round' : '', c.roundStart ? 'round-start' : ''].join(' '),
-          'aria-sort': ariaSort(sort, c.key),
-        },
-        c.total
-          ? sortButton(sort, onSort, c.key, 'Total', `${c.group.label} total`)
-          : sortButton(sort, onSort, c.key, `Wk ${c.week}`, `week ${c.week}`),
-      ),
-    ),
-  );
+  // The name and Avg headers span both rows, so the browser skips their columns here.
+  const weekRow = el('tr', { class: 'weeks' }, pastColumns.map(weekHeader), comingColumns.map(weekHeader));
 
   const body = rows.map((row) =>
     el(
       'tr',
       { class: isDimmed(row) ? 'is-rostered' : '' },
       el('th', { scope: 'row', class: `name${isHighlighted(row) ? ' mine' : ''}` }, nameCell(row)),
+      pastColumns.map(bodyCell(row)),
       avgCell(row),
-      columns.map((c) => {
-        if (c.total) {
-          const total = groupTotal(row, c.weeks);
-          return el('td', { class: 'total', style: heatStyle(scales.get(c.key)(total)) }, el('span', { class: 'pts' }, fmt(total)));
-        }
-        const cell = row.weeks[c.week];
-        return weekCell(cell, scales.get(c.key)(cell?.proj), c.roundStart);
-      }),
+      comingColumns.map(bodyCell(row)),
     ),
   );
 

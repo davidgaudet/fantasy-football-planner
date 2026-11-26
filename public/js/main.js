@@ -65,6 +65,8 @@ async function load({ refresh = false } = {}) {
     if (!res.ok) throw new Error(body.error || `Request failed (HTTP ${res.status})`);
     app.data = body;
     render();
+    // Only on fresh data, so sorting or searching doesn't move the table.
+    scrollToCurrentWeek();
   } catch (err) {
     if (id !== requestId) return;
     app.data = null;
@@ -72,6 +74,7 @@ async function load({ refresh = false } = {}) {
     $('#legend').replaceChildren();
     $('#league-line').textContent = ' '; // don't keep describing the previous league
     updateLeagueMenu(null);
+    updatePastToggle();
     setStatus(err.message, true);
   } finally {
     if (id === requestId) grid.classList.remove('loading');
@@ -92,11 +95,15 @@ function render() {
 
   if (!data.weeks.length) {
     grid.replaceChildren();
+    fitTable();
+    updatePastToggle();
     setStatus(`Week ${data.currentWeek} is past the championship weeks, so there's nothing left to plan for.`);
     return;
   }
   const { rows, status } = app.view.render(data, grid);
+  fitTable();
   renderLegend(rows);
+  updatePastToggle();
   const time = new Date(data.fetchedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   setStatus(rows.length ? `${status} · ESPN data from ${time}` : status);
 }
@@ -214,6 +221,69 @@ teamSelect.addEventListener('change', () => {
   storage.set(KEYS.team, app.team);
   if (app.view.reloadOnTeamChange()) load();
   else render();
+});
+
+// ---- Past weeks ----
+// Past weeks sit left of the Avg column, scrolled out of view. The button jumps between them and now.
+
+const tableWrap = $('.table-wrap');
+const pastToggle = $('#past-toggle');
+
+// Scroll position that puts the Avg column right after the frozen name column.
+function currentWeekLeft() {
+  const avg = grid.querySelector('thead th.avg');
+  const name = grid.querySelector('thead th.name');
+  return avg && name ? avg.offsetLeft - name.offsetWidth : 0;
+}
+
+// On wide screens the columns from Avg onward can be narrower than the table area, leaving no room to
+// scroll the past weeks out of view. Widen just those columns until they fill it, so the name and
+// past-week columns keep their natural widths.
+function fitTable() {
+  const columns = [grid.querySelector('thead th.avg'), ...grid.querySelectorAll('thead tr.weeks th:not(.past)')].filter(Boolean);
+  columns.forEach((th) => (th.style.minWidth = ''));
+  if (!grid.querySelector('thead th.past')) return;
+  const shortfall = currentWeekLeft() + tableWrap.clientWidth - grid.offsetWidth;
+  if (shortfall < 1) return;
+  const extra = Math.ceil(shortfall / columns.length);
+  const widths = columns.map((th) => th.offsetWidth); // read every width before changing any
+  columns.forEach((th, i) => (th.style.minWidth = `${widths[i] + extra}px`));
+}
+
+let resizeFrame = 0;
+window.addEventListener('resize', () => {
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame = requestAnimationFrame(() => {
+    const wasAtCurrentWeek = pastToggle.dataset.target === 'past';
+    fitTable();
+    if (wasAtCurrentWeek) scrollToCurrentWeek();
+    else updatePastToggle();
+  });
+});
+
+function scrollToCurrentWeek(behavior = 'auto') {
+  tableWrap.scrollTo({ left: currentWeekLeft(), behavior });
+  updatePastToggle();
+}
+
+function updatePastToggle() {
+  const hasPast = Boolean(app.data?.pastWeeks?.length) && grid.querySelector('thead th.past');
+  pastToggle.hidden = !hasPast;
+  if (!hasPast) return;
+  const showingPast = tableWrap.scrollLeft < currentWeekLeft() - 8;
+  pastToggle.textContent = showingPast ? 'This week ▸' : '◂ Past weeks';
+  pastToggle.dataset.target = showingPast ? 'current' : 'past';
+}
+
+pastToggle.addEventListener('click', () => {
+  if (pastToggle.dataset.target === 'past') tableWrap.scrollTo({ left: 0, behavior: 'smooth' });
+  else scrollToCurrentWeek('smooth');
+});
+
+let scrollFrame = 0;
+tableWrap.addEventListener('scroll', () => {
+  cancelAnimationFrame(scrollFrame);
+  scrollFrame = requestAnimationFrame(updatePastToggle);
 });
 
 function renderLegend(rows) {

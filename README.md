@@ -4,7 +4,8 @@ ESPN's app only shows future-week projections for rostered players. This shows t
 you can scout free agents (D/ST, K, QB, RB, WR, TE) for your fantasy playoff weeks ahead of time.
 
 Two pages share the same table: weeks from now through the championship, playoff-round totals, sorting
-on every column, and a highlight for any team in the league.
+on every column, and a highlight for any team in the league. The table opens at the current week; past
+weeks' actual scores are to the left (scroll, or use the "Past weeks" button).
 
 - **Players**: weekly projections and season averages by position (ALL, QB, RB, WR, TE, FLEX, D/ST, K),
   for free agents or all players. This week's final and live scores replace projections once games start.

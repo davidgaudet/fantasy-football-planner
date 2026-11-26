@@ -8,11 +8,12 @@
 </head>
 <body>
   <main>
+    <h1 class="visually-hidden">Stash Planner</h1>
     <header class="top">
-      <div>
-        <h1>Stash Planner</h1>
-        <p class="sub" id="league-line">Loading…</p>
-      </div>
+      <nav class="tabs" aria-label="Pages">
+        <a href="#players" data-view="players">Players</a>
+        <a href="#teams" data-view="teams">Teams</a>
+      </nav>
       <div class="top-actions">
         <details class="picker" id="league-picker">
           <summary class="btn">League: <strong id="league-name">…</strong></summary>
@@ -21,11 +22,7 @@
         <button id="refresh" class="btn" type="button">Refresh from ESPN</button>
       </div>
     </header>
-
-    <nav class="tabs" aria-label="Pages">
-      <a href="#players" data-view="players">Players</a>
-      <a href="#teams" data-view="teams">Teams</a>
-    </nav>
+    <p class="sub" id="league-line">Loading…</p>
 
     <div class="controls">
       <div id="view-controls" class="view-controls"></div>
@@ -34,7 +31,10 @@
 
     <div class="statusbar">
       <p id="status" class="status" role="status"></p>
-      <div id="legend" class="legend"></div>
+      <div class="statusbar-end">
+        <div id="legend" class="legend"></div>
+        <button id="past-toggle" class="link-btn" type="button" hidden>◂ Past weeks</button>
+      </div>
     </div>
     <div class="table-wrap">
       <table id="grid"></table>
