@@ -1,0 +1,12 @@
+{
+  "name": "stash-planner",
+  "private": true,
+  "type": "module",
+  "description": "Future-week ESPN fantasy projections for free agents, for planning playoff stashes.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}

@@ -1,0 +1,57 @@
+// Local development server: serves public/ and /api/projections on http://localhost:3000.
+// On Vercel, public/ is served as static files and api/projections.js handles the API instead.
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC_DIR = path.join(ROOT, 'public');
+
+try {
+  process.loadEnvFile(path.join(ROOT, '.env'));
+} catch {
+  // No .env file: run without a league connection.
+}
+
+// Imported after .env is loaded, because the module reads its settings when it loads.
+const { handleProjections, setupSummary } = await import('./lib/projections.js');
+
+const PORT = Number(process.env.PORT) || 3000;
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+};
+
+async function serveStatic(pathname, res) {
+  const file = path.resolve(PUBLIC_DIR, pathname === '/' ? 'index.html' : `.${pathname}`);
+  if (!file.startsWith(PUBLIC_DIR + path.sep)) {
+    res.writeHead(404).end('Not found');
+    return;
+  }
+  try {
+    const body = await readFile(file);
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream' });
+    res.end(body);
+  } catch {
+    res.writeHead(404).end('Not found');
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/api/projections') {
+    const { status, body } = await handleProjections(url.searchParams);
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(body));
+    return;
+  }
+  await serveStatic(url.pathname, res);
+});
+
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`Stash Planner running at http://localhost:${PORT}`);
+  console.log(setupSummary());
+});

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stash Planner</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div>
+        <h1>Stash Planner</h1>
+        <p class="sub" id="league-line">Loading…</p>
+      </div>
+      <button id="refresh" class="btn" type="button">Refresh from ESPN</button>
+    </header>
+
+    <div class="controls">
+      <div class="segmented" id="positions" role="group" aria-label="Position">
+        <button type="button" data-pos="DST" aria-pressed="true">D/ST</button>
+        <button type="button" data-pos="QB" aria-pressed="false">QB</button>
+        <button type="button" data-pos="RB" aria-pressed="false">RB</button>
+        <button type="button" data-pos="WR" aria-pressed="false">WR</button>
+        <button type="button" data-pos="TE" aria-pressed="false">TE</button>
+        <button type="button" data-pos="K" aria-pressed="false">K</button>
+      </div>
+      <div class="segmented" id="scope" role="group" aria-label="Which players">
+        <button type="button" data-scope="fa" aria-pressed="true">Free agents</button>
+        <button type="button" data-scope="all" aria-pressed="false">All players</button>
+      </div>
+      <select id="team" aria-label="Highlight a fantasy team" hidden></select>
+      <input type="search" id="search" placeholder="Filter by name or team" aria-label="Filter by name or team">
+    </div>
+
+    <div class="statusbar">
+      <p id="status" class="status" role="status"></p>
+      <div id="legend" class="legend"></div>
+    </div>
+    <div class="table-wrap">
+      <table id="grid"></table>
+    </div>
+
+    <footer class="note">
+      Projections are ESPN's and get revised every week as injuries and matchups change, so read weeks
+      14–17 as a guide, not a promise. Avg is points per game played this season. Once a game is over,
+      its final score replaces the projection, including in the totals; a bye counts as 0.
+      <span class="tag">Waivers</span> means the player must clear waivers before you can add them.
+    </footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
