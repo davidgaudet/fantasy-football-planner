@@ -47,14 +47,23 @@ function segmented(label, options, current, onPick) {
   return group;
 }
 
-function nameCell(p, showPosition) {
+// On phones the meta line uses shorter wording: "99.9%" instead of "99.9% owned", and team abbreviations.
+function nameCell(p, showPosition, abbrevOf) {
+  const rosteredAbbrev = abbrevOf.get(p.onTeamId);
   const meta = [
     showPosition && p.pos ? el('span', { class: 'pos' }, p.pos) : null,
     el('span', {}, p.team),
-    el('span', {}, `${p.percOwned}% owned`),
+    el('span', {}, `${p.percOwned}%`, el('span', { class: 'wide-only' }, ' owned')),
     p.injury ? el('span', { class: 'tag warn', title: p.injury }, INJURY_LABELS[p.injury] ?? p.injury) : null,
     p.status === 'WAIVERS' ? el('span', { class: 'tag' }, 'Waivers') : null,
-    p.rosteredBy ? el('span', { class: 'tag rostered' }, `On ${p.rosteredBy}`) : null,
+    p.rosteredBy
+      ? el(
+          'span',
+          { class: 'tag rostered', title: `On ${p.rosteredBy}` },
+          el('span', { class: rosteredAbbrev ? 'wide-only' : '' }, `On ${p.rosteredBy}`),
+          rosteredAbbrev ? el('span', { class: 'narrow-only' }, `On ${rosteredAbbrev}`) : null,
+        )
+      : null,
   ];
   return [el('span', { class: 'pname' }, p.name), el('span', { class: 'meta' }, meta)];
 }
@@ -127,13 +136,14 @@ export function createPlayersView(app) {
         ? data.rows.filter((p) => p.name.toLowerCase().includes(q) || p.team.toLowerCase().includes(q))
         : data.rows;
       const rows = sortRows(matches, data, state.sort, (p) => p.percOwned);
+      const abbrevOf = new Map((data.league.teams ?? []).map((t) => [t.id, t.abbrev]));
       renderTable(grid, {
         data,
         rows,
         sort: state.sort,
         onSort: app.render,
         nameLabel: data.position === 'DST' ? 'Defense' : 'Player',
-        nameCell: (p) => nameCell(p, MIXED_POSITIONS.has(data.position)),
+        nameCell: (p) => nameCell(p, MIXED_POSITIONS.has(data.position), abbrevOf),
         isHighlighted: app.isMine,
         isDimmed: (p) => Boolean(p.rosteredBy) && !app.isMine(p),
       });

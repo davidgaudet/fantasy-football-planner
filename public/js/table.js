@@ -149,7 +149,12 @@ function weekCell(cell, heat, roundStart) {
       el(
         'span',
         { class: 'opp' },
-        live ? [el('span', { class: 'dot', 'aria-hidden': 'true' }), cell.detail] : ['Final', matchup ? ` · ${matchup}` : ''],
+        // On phones the cell color alone marks a final score, so the word is dropped to save width.
+        live
+          ? [el('span', { class: 'dot', 'aria-hidden': 'true' }), cell.detail]
+          : matchup
+            ? [el('span', { class: 'wide-only' }, 'Final · '), matchup]
+            : 'Final',
       ),
     );
   }

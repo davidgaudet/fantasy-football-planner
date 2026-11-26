@@ -434,3 +434,41 @@ button.sort.active .arrow { opacity: 1; }
 .credit svg { width: 14px; height: 14px; fill: currentColor; }
 
 .meta .pos { font-weight: 600; color: var(--text); }
+
+/* Longer wording on wide screens, shorter on phones (see nameCell and weekCell). */
+.narrow-only { display: none; }
+
+/* Phones: an edge-to-edge table with tighter columns, so four or five weeks fit on screen. */
+@media (max-width: 640px) {
+  .table-wrap {
+    margin: 0 -16px;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+  th, td { padding: 5px 4px; }
+  /* A table column treats width as a suggestion; min-width is what holds it at 120px. */
+  th.name {
+    min-width: 120px;
+    width: 120px;
+    max-width: 120px;
+    padding: 6px 6px 6px 10px;
+    white-space: normal;
+  }
+  /* Only the sorted column shows an arrow, so week headers don't set the column width. */
+  button.sort { gap: 2px; }
+  button.sort:not(.active) .arrow { display: none; }
+  .pname { font-size: 13px; line-height: 1.25; }
+  .meta { font-size: 11px; gap: 1px 6px; }
+  .tag { font-size: 10px; padding: 0 4px; }
+  td.wk, td.total, th.avg, td.avg { min-width: 48px; }
+  td .pts { font-size: 13px; }
+  td.total .pts { font-size: 14px; }
+  td .opp { font-size: 10px; }
+  td.bye .pts { font-size: 11px; }
+  thead th { font-size: 11px; }
+  thead tr.groups th { font-size: 10px; white-space: normal; }
+  .dot { width: 6px; height: 6px; margin-right: 3px; }
+  .wide-only { display: none; }
+  .narrow-only { display: inline; }
+}
