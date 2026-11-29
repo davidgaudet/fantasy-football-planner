@@ -50,7 +50,8 @@ function route() {
   load();
 }
 
-async function load({ refresh = false } = {}) {
+// keepScroll: leave the table where it is (for a search) instead of going back to the current week.
+async function load({ refresh = false, keepScroll = false } = {}) {
   const id = ++requestId;
   const view = app.view;
   setStatus('Loading from ESPN…');
@@ -65,8 +66,8 @@ async function load({ refresh = false } = {}) {
     if (!res.ok) throw new Error(body.error || `Request failed (HTTP ${res.status})`);
     app.data = body;
     render();
-    // Only on fresh data, so sorting or searching doesn't move the table.
-    scrollToCurrentWeek();
+    // Only on a new page, position or league, so sorting or searching doesn't move the table.
+    if (!keepScroll) scrollToCurrentWeek();
   } catch (err) {
     if (id !== requestId) return;
     app.data = null;

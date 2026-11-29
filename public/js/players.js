@@ -24,6 +24,24 @@ const INJURY_LABELS = {
   SUSPENSION: 'Susp',
 };
 
+// Searches are lowercase with single spaces, as ESPN's name filter expects. One letter isn't sent to ESPN.
+function searchTerm(text) {
+  const q = text.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 40);
+  return q.length >= 2 ? q : '';
+}
+
+// Matches the way ESPN's search does, so the instant filter and ESPN's results agree: the start of any
+// word in the name ("jeff" finds Van Jefferson, "st. b" finds Amon-Ra St. Brown), or the start of the
+// team's abbreviation ("ws" finds Washington).
+function matchesSearch(p, q) {
+  if (p.team.toLowerCase().startsWith(q)) return true;
+  const name = p.name.toLowerCase();
+  for (let i = name.indexOf(q); i !== -1; i = name.indexOf(q, i + 1)) {
+    if (i === 0 || !/[\p{L}\p{N}]/u.test(name[i - 1])) return true;
+  }
+  return false;
+}
+
 function segmented(label, options, current, onPick) {
   const group = el('div', { class: 'segmented', role: 'group', 'aria-label': label });
   for (const [value, text, title] of options) {
@@ -71,6 +89,10 @@ function nameCell(p, showPosition, abbrevOf) {
 export function createPlayersView(app) {
   const state = { pos: 'FLEX', scope: 'all', query: '', sort: { key: null, dir: -1 } };
   let scopeGroup = null;
+  // The page loads each position's most-owned players. A search filters those straight away, then asks
+  // ESPN for every match once typing pauses.
+  let requestedTerm = '';
+  let searchTimer = 0;
 
   return {
     id: 'players',
@@ -90,12 +112,16 @@ export function createPlayersView(app) {
         scopeGroup,
         el('input', {
           type: 'search',
-          placeholder: 'Filter by name or team',
-          'aria-label': 'Filter by name or team',
+          placeholder: 'Search by name or team',
+          'aria-label': 'Search by name or team',
           value: state.query,
           oninput: (e) => {
             state.query = e.target.value;
             app.render();
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => {
+              if (searchTerm(state.query) !== requestedTerm) app.load({ keepScroll: true });
+            }, 300);
           },
         }),
       ];
@@ -105,6 +131,8 @@ export function createPlayersView(app) {
       const params = { pos: state.pos, scope: state.scope };
       // In free-agent mode the server adds the highlighted team's players, for comparison.
       if (state.scope === 'fa' && app.team) params.team = app.team;
+      requestedTerm = searchTerm(state.query);
+      if (requestedTerm) params.q = requestedTerm;
       return params;
     },
 
@@ -131,10 +159,8 @@ export function createPlayersView(app) {
 
       // Default: this week's points, highest first.
       ensureSort(state.sort, data, { key: `week:${data.currentWeek}`, dir: -1 });
-      const q = state.query.trim().toLowerCase();
-      const matches = q
-        ? data.rows.filter((p) => p.name.toLowerCase().includes(q) || p.team.toLowerCase().includes(q))
-        : data.rows;
+      const q = state.query.trim().toLowerCase().replace(/\s+/g, ' ');
+      const matches = q ? data.rows.filter((p) => matchesSearch(p, q)) : data.rows;
       const rows = sortRows(matches, data, state.sort, (p) => p.percOwned);
       const abbrevOf = new Map((data.league.teams ?? []).map((t) => [t.id, t.abbrev]));
       renderTable(grid, {

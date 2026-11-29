@@ -9,6 +9,8 @@ weeks' actual scores are to the left (scroll, or use the "Past weeks" button).
 
 - **Players**: weekly projections and season averages by position (ALL, QB, RB, WR, TE, FLEX, D/ST, K),
   for free agents or all players. This week's final and live scores replace projections once games start.
+  The list holds each position's most-owned players; searching by name or team abbreviation also looks
+  up every match on ESPN, so deep bench players show up too.
 - **Teams**: each fantasy team's projected points per week. Future weeks use the team's best possible
   lineup from its current roster under the league's lineup slots; this week uses ESPN's own matchup
   projection and live score.
