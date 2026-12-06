@@ -47,7 +47,14 @@ function route() {
   $('#note').replaceChildren(...[view.note()].flat());
   grid.replaceChildren();
   $('#legend').replaceChildren();
+  trackPageView(view);
   load();
+}
+
+// Vercel Web Analytics only notices a page change when the URL path changes, and these pages differ
+// only by #hash, so each page is reported as a path of its own: /players or /teams.
+function trackPageView(view) {
+  window.va?.('pageview', { route: `/${view.id}`, path: `/${view.id}` });
 }
 
 // keepScroll: leave the table where it is (for a search) instead of going back to the current week.

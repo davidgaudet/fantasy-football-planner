@@ -59,6 +59,11 @@ When the ESPN cookies expire, update them under **Project Settings > Environment
 The deployed site has no login: anyone with the URL can see the default league's teams, rosters and free
 agents through it. The cookies themselves stay on the server and are never sent to the browser.
 
+**Analytics:** turn on Web Analytics in the project's **Analytics** tab. The page loads Vercel's script
+from `/_vercel/insights/script.js` and reports each page as `/players` or `/teams` (the script can't see
+`#hash` page changes on its own). It counts page views only, with no cookies. Locally, `server.js`
+answers that path with an empty script, so nothing is sent.
+
 ## Notes
 
 - Data comes from ESPN's unofficial fantasy API (`lm-api-reads.fantasy.espn.com`), the same one the ESPN

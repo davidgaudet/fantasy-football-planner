@@ -43,6 +43,12 @@ async function serveStatic(pathname, res) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  // Vercel serves its analytics script only on deployments. Locally, an empty script keeps the page
+  // from logging a 404, and no page views are sent.
+  if (url.pathname.startsWith('/_vercel/')) {
+    res.writeHead(200, { 'Content-Type': MIME['.js'] }).end();
+    return;
+  }
   const handler = API_ROUTES[url.pathname];
   if (handler) {
     const { status, body } = await handler(url.searchParams);
